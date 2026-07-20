@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Contrato Ciego - MVP v2</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;700&display=swap');
+
+        :root {
+            --bg-color: #F5F1E8; /* Papel */
+            --text-color: #111111; /* Negro */
+            --text-muted: #878787; /* Texto secundario */
+            --accent: #F6E94A; /* Resaltador Amarillo */
+            --alert: #D52B1E; /* Rojo */
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+        }
+
+        #app {
+            max-width: 900px;
+            width: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .hidden { display: none !important; }
+
+        .brand-logo-main {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 10px auto 30px auto;
+            max-height: 150px; /* Ajusta este valor según qué tan grande quieras el logo */
+        }
+
+        .dashboard-logo {
+            max-height: 80px; /* Un poco más pequeño para el header del dashboard */
+            margin: 0;
+        }
+
+        .highlight {
+            background-color: var(--accent);
+            padding: 0 5px;
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+        }
+
+        .card {
+            background: #ffffff;
+            border: 2px solid var(--text-color);
+            padding: 30px;
+            margin: 20px auto;
+            max-width: 450px;
+            box-shadow: 8px 8px 0 var(--text-color);
+            position: relative;
+        }
+
+        .card::before {
+            content: "☑";
+            position: absolute;
+            top: -15px;
+            left: -15px;
+            font-size: 2rem;
+            color: var(--text-color);
+            background: var(--accent);
+            border: 2px solid var(--text-color);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 20px 0;
+            border: 2px solid var(--text-muted);
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--text-color);
+            outline: none;
+            box-shadow: 4px 4px 0 var(--accent);
+        }
+
+        button {
+            background-color: var(--text-color);
+            color: #fff;
+            padding: 15px;
+            width: 100%;
+            border: 2px solid var(--text-color);
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--alert);
+            border-color: var(--alert);
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0 var(--text-color);
+        }
+
+        /* Header Dashboard */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--text-color);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .avatar {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 3px solid var(--text-color);
+            object-fit: cover;
+            cursor: pointer;
+            background: #eee;
+        }
+
+        .points-badge {
+            background: var(--accent);
+            padding: 8px 20px;
+            border: 2px solid var(--text-color);
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 3px 3px 0 var(--text-color);
+        }
+
+        /* Grillas */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .challenge-card {
+            background: #fff;
+            border: 2px solid var(--text-color);
+            padding: 20px;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+        }
+
+        .challenge-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 6px 6px 0 var(--accent);
+        }
+
+        .challenge-card h4 {
+            margin-top: 0;
+            font-size: 1.2rem;
+        }
+
+        .pts-tag {
+            position: absolute;
+            top: -10px;
+            right: 10px;
+            background: var(--text-color);
+            color: #fff;
+            padding: 4px 10px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            border: 2px solid var(--text-color);
+        }
+        
+        .challenge-card.completed {
+            opacity: 0.6;
+            pointer-events: none;
+            border-color: var(--text-muted);
+        }
+
+        .brands-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .brand-item {
+            background: #fff;
+            border: 2px dashed var(--text-muted);
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 80px;
+        }
+
+        .brand-item:hover {
+            border-style: solid;
+            border-color: var(--text-color);
+            box-shadow: 4px 4px 0 var(--text-color);
+        }
+
+        .brand-logo {
+            max-width: 100%;
+            max-height: 100%;
+            filter: grayscale(100%);
+            transition: 0.3s;
+        }
+
+        .brand-item:hover .brand-logo {
+            filter: grayscale(0%);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(17, 17, 17, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--bg-color);
+            padding: 40px;
+            border: 4px solid var(--text-color);
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+            box-shadow: 10px 10px 0 var(--accent);
+            text-align: center;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: var(--text-color);
+        }
+
+        .option-btn {
+            display: block;
+            background: #fff;
+            color: var(--text-color);
+            border: 2px solid var(--text-muted);
+            margin: 10px 0;
+            padding: 12px;
+            text-align: left;
+            text-transform: none;
+            font-weight: normal;
+        }
+
+        .option-btn:hover {
+            background: var(--accent);
+            border-color: var(--text-color);
+            transform: none;
+            box-shadow: none;
+            color: var(--text-color);
+        }
+
+        h2 { font-size: 1.8rem; }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- Pantalla de Login -->
+        <div id="login-screen" class="card">
+            <img src="imgs/logo.jpg" alt="El Contrato Ciego" class="brand-logo-main">
+            <p>Ingresa tu <span class="highlight">número de cédula</span> para acceder a la plataforma.</p>
+            <input type="text" id="cedula-login" placeholder="Ej: 0957241904" autocomplete="off">
+            <button onclick="intentarLogin()">Ingresar al Sistema</button>
+        </div>
+
+        <!-- Pantalla de Registro -->
+        <div id="register-screen" class="card hidden">
+            <h2 style="margin-top:0;">Registro de Usuario</h2>
+            <p>Completa tus datos para empezar a sumar puntos.</p>
+            <input type="text" id="cedula-reg" readonly style="background:#eee;">
+            <input type="text" id="nombre-reg" placeholder="Nombres y Apellidos">
+            <input type="tel" id="celular-reg" placeholder="Celular">
+            <input type="email" id="correo-reg" placeholder="Correo Electrónico">
+            <button onclick="registrarUsuario()">Aceptar y Firmar</button>
+        </div>
+
+        <!-- Dashboard Principal -->
+        <div id="dashboard-screen" class="hidden">
+            <header>
+                <img src="imgs/logo.jpg" alt="El Contrato Ciego" class="brand-logo-main dashboard-logo">
+                <div class="profile">
+                    <div class="points-badge"><span id="puntos-display">0</span> Pts</div>
+                    <label for="upload-avatar" style="cursor:pointer;" title="Subir foto de perfil">
+                        <img id="avatar-img" src="https://ui-avatars.com/api/?name=User&background=111111&color=fff" class="avatar" alt="Perfil">
+                    </label>
+                    <input type="file" id="upload-avatar" accept="image/*" style="display:none;" onchange="subirAvatar(event)">
+                </div>
+            </header>
+
+            <h2><span class="highlight">Retos de Comprensión Lectora</span></h2>
+            <p style="color: var(--text-muted); margin-bottom: 30px;">Mejora tu nivel de lectura crítica y gana puntos.</p>
+            <div id="challenges-container" class="grid"></div>
+
+            <h2 style="margin-top:50px;"><span class="highlight">Tus Recompensas (Convenios)</span></h2>
+            <p style="color: var(--text-muted); margin-bottom: 30px;">Usa tus puntos en nuestras marcas aliadas.</p>
+            <div id="brands-container" class="brands-grid"></div>
+        </div>
+    </div>
+
+    <!-- Modal Genérico -->
+    <div id="modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="cerrarModal()">×</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const HARDCODED_CEDULA = '0957241904';
+        let usuarioActual = null;
+        let puntosActuales = 0;
+        let retosCompletados = [];
+
+        // Retos basados en el requerimiento (100 a 1000 puntos)
+        const retos = [
+            { id: 1, title: 'Atención Visual', pts: 100, q: 'Lee rápido: "El peroo corría velozmente". ¿Qué palabra está mal escrita?', options: ['velozmente', 'peroo', 'corría'], ans: 1 },
+            { id: 2, title: 'Idea Principal', pts: 200, q: 'El exceso de pantallas reduce la atención. Los jóvenes no logran concentrarse más de 47 segundos. ¿Cuál es el mensaje?', options: ['Los celulares son dañinos', 'La capacidad de atención está cayendo', 'Los jóvenes ya no leen libros'], ans: 1 },
+            { id: 3, title: 'Conexión Lógica', pts: 300, q: 'Completa: Estudió mucho para el examen; _________, no logró aprobar.', options: ['por lo tanto', 'sin embargo', 'además'], ans: 1 },
+            { id: 4, title: 'Inferencia', pts: 400, q: 'Si un contrato dice: "La empresa se reserva el derecho de cambiar los términos sin previo aviso". ¿Qué significa?', options: ['Te van a avisar siempre por correo', 'Pueden modificar todo a tu espalda', 'El contrato es 100% seguro'], ans: 1 },
+            { id: 5, title: 'Fake News', pts: 500, q: 'Titular: "¡El agua de limón cura todo tipo de enfermedades graves!". ¿Qué deberías hacer?', options: ['Compartirlo con la familia', 'Creerlo porque está en internet', 'Dudar y buscar fuentes médicas'], ans: 2 },
+            { id: 6, title: 'La Letra Pequeña', pts: 1000, q: 'Términos: "1. Aceptas el servicio. 2. Aceptas ceder los derechos de tus datos por 100 años. 3. Pagas $5 mensuales". ¿Cuál es la cláusula abusiva?', options: ['La cláusula 1', 'La cláusula 2', 'La cláusula 3'], ans: 1 }
+        ];
+
+        // Marcas aliadas
+        const marcas = [
+            { name: 'Sweet & Coffee', domain: 'sweetandcoffee.com.ec', prize: 'un postre especial' },
+            { name: 'McDonalds', domain: 'mcdonalds.com.ec', prize: 'papas fritas' },
+            { name: 'Supercines', domain: 'supercines.com', prize: 'entradas al cine' },
+            { name: 'Mr. Books', domain: 'mrbooks.com', prize: 'descuentos literarios' },
+            { name: 'Claro', domain: 'claro.com.ec', prize: 'paquete de megas' },
+            { name: 'Smart Fit', domain: 'smartfit.com.ec', prize: 'días de entrenamiento' },
+            { name: 'Juan Marcet', domain: 'juanmarcet.com', prize: 'artículos de papelería' },
+            { name: 'Uber', domain: 'uber.com', prize: 'descuento en tu viaje' },
+            { name: 'KFC', domain: 'kfc.com.ec', prize: 'presas de pollo' },
+            { name: 'Naturissimo', domain: 'naturissimo.com', prize: 'un muchín y yogurt' }
+        ];
+
+        window.onload = () => {
+            renderizarRetos();
+            renderizarMarcas();
+        };
+
+        // --- SISTEMA DE LOGIN Y REGISTRO ---
+
+        function intentarLogin() {
+            const cedula = document.getElementById('cedula-login').value.trim();
+            if (!cedula) return alert('Por favor, ingresa tu cédula');
+
+            if (cedula === HARDCODED_CEDULA) {
+                iniciarSesion(cedula, 'Usuario VIP', true);
+            } else {
+                const dataGuardada = localStorage.getItem('contrato_user_' + cedula);
+                if (dataGuardada) {
+                    const user = JSON.parse(dataGuardada);
+                    iniciarSesion(user.cedula, user.nombre, false);
+                } else {
+                    mostrarRegistro(cedula);
+                }
+            }
+        }
+
+        function mostrarRegistro(cedula) {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('register-screen').classList.remove('hidden');
+            document.getElementById('cedula-reg').value = cedula;
+        }
+
+        function registrarUsuario() {
+            const cedula = document.getElementById('cedula-reg').value;
+            const nombre = document.getElementById('nombre-reg').value.trim();
+            const celular = document.getElementById('celular-reg').value.trim();
+            const correo = document.getElementById('correo-reg').value.trim();
+
+            if (!nombre || !celular || !correo) return alert('Llena todos los datos bro');
+
+            const newUser = { cedula, nombre, celular, correo, puntos: 0, retos: [] };
+            localStorage.setItem('contrato_user_' + cedula, JSON.stringify(newUser));
+            
+            // Volver al login para simular el flujo pedido
+            document.getElementById('register-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('cedula-login').value = cedula;
+            
+            alert('¡Registro exitoso! Ahora ingresa con tu cédula.');
+        }
+
+        function iniciarSesion(cedula, nombre, isHardcoded) {
+            usuarioActual = cedula;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('dashboard-screen').classList.remove('hidden');
+
+            // Cargar datos del usuario
+            if (!isHardcoded) {
+                const user = JSON.parse(localStorage.getItem('contrato_user_' + cedula));
+                puntosActuales = user.puntos || 0;
+                retosCompletados = user.retos || [];
+                if(user.avatar) document.getElementById('avatar-img').src = user.avatar;
+                else document.getElementById('avatar-img').src = `https://ui-avatars.com/api/?name=${nombre}&background=111111&color=fff`;
+            } else {
+                // Hardcoded user logic
+                puntosActuales = parseInt(localStorage.getItem('hardcoded_pts')) || 0;
+                retosCompletados = JSON.parse(localStorage.getItem('hardcoded_retos')) || [];
+                const savedAvatar = localStorage.getItem('hardcoded_avatar');
+                document.getElementById('avatar-img').src = savedAvatar ? savedAvatar : `https://ui-avatars.com/api/?name=VIP&background=F6E94A&color=111`;
+            }
+
+            // Bono de registro de 500 puntos
+            const registroBono = localStorage.getItem('bono_dado_' + cedula);
+            if (!registroBono) {
+                sumarPuntos(500);
+                localStorage.setItem('bono_dado_' + cedula, 'true');
+                mostrarModal('¡Bienvenido!', `<h2>¡Felicidades!</h2><p>Has obtenido tus primeros <b>500 puntos</b> por registrarte en la plataforma.</p><button onclick="cerrarModal()" style="margin-top:20px;">Genial</button>`);
+            } else {
+                actualizarUI();
+            }
+        }
+
+        // --- DASHBOARD Y RETOS ---
+
+        function subirAvatar(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('avatar-img').src = e.target.result;
+                    if(usuarioActual === HARDCODED_CEDULA) {
+                        localStorage.setItem('hardcoded_avatar', e.target.result);
+                    } else {
+                        const user = JSON.parse(localStorage.getItem('contrato_user_' + usuarioActual));
+                        user.avatar = e.target.result;
+                        localStorage.setItem('contrato_user_' + usuarioActual, JSON.stringify(user));
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function renderizarRetos() {
+            const container = document.getElementById('challenges-container');
+            container.innerHTML = '';
+            retos.forEach(reto => {
+                const isDone = retosCompletados.includes(reto.id);
+                container.innerHTML += `
+                    <div class="challenge-card ${isDone ? 'completed' : ''}" onclick="abrirReto(${reto.id})">
+                        <div class="pts-tag">${reto.pts} Pts</div>
+                        <h4>${reto.title}</h4>
+                        <p style="font-size:0.9rem; color:#555;">${isDone ? 'Completado ✓' : 'Jugar ahora'}</p>
+                    </div>
+                `;
+            });
+        }
+
+        function abrirReto(id) {
+            if (retosCompletados.includes(id)) return;
+            const reto = retos.find(r => r.id === id);
+            
+            let html = `<h2>${reto.title}</h2><p style="margin-bottom:20px;">${reto.q}</p>`;
+            reto.options.forEach((opt, index) => {
+                html += `<button class="option-btn" onclick="validarReto(${id}, ${index})">${opt}</button>`;
+            });
+            mostrarModal('Reto', html);
+        }
+
+        function validarReto(idReto, respuestaIndex) {
+            const reto = retos.find(r => r.id === idReto);
+            if (reto.ans === respuestaIndex) {
+                sumarPuntos(reto.pts);
+                retosCompletados.push(idReto);
+                guardarProgreso();
+                mostrarModal('¡Correcto!', `<h2>¡Excelente!</h2><p>Acabas de ganar <b>${reto.pts} puntos</b>.</p><button onclick="cerrarModal()" style="margin-top:20px;">Continuar</button>`);
+                renderizarRetos();
+            } else {
+                mostrarModal('Incorrecto', `<h2>¡Ups!</h2><p>Esa no era la respuesta correcta. Vuelve a intentarlo bro.</p><button onclick="abrirReto(${idReto})" style="margin-top:20px;">Reintentar</button>`);
+            }
+        }
+
+        function sumarPuntos(cantidad) {
+            puntosActuales += cantidad;
+            guardarProgreso();
+            actualizarUI();
+        }
+
+        function guardarProgreso() {
+            if (usuarioActual === HARDCODED_CEDULA) {
+                localStorage.setItem('hardcoded_pts', puntosActuales);
+                localStorage.setItem('hardcoded_retos', JSON.stringify(retosCompletados));
+            } else {
+                const user = JSON.parse(localStorage.getItem('contrato_user_' + usuarioActual));
+                user.puntos = puntosActuales;
+                user.retos = retosCompletados;
+                localStorage.setItem('contrato_user_' + usuarioActual, JSON.stringify(user));
+            }
+        }
+
+        function actualizarUI() {
+            document.getElementById('puntos-display').innerText = puntosActuales;
+        }
+
+        // --- MARCAS Y PREMIOS ---
+
+        function renderizarMarcas() {
+            const container = document.getElementById('brands-container');
+            marcas.forEach((marca, index) => {
+                // Usando logos desde clearbit (repositorios publicos)
+                const logoUrl = `https://logo.clearbit.com/${marca.domain}`;
+                container.innerHTML += `
+                    <div class="brand-item" onclick="mostrarPremio(${index})">
+                        <img src="${logoUrl}" alt="${marca.name}" class="brand-logo" onerror="this.outerHTML='<strong>${marca.name}</strong>'">
+                    </div>
+                `;
+            });
+        }
+
+        function mostrarPremio(index) {
+            const marca = marcas[index];
+            // Regla: 100 puntos = 1 centavo. Total dólares = puntos * 0.01 / 100 -> No, 100 puntos = $0.01. Entonces dólares = puntos / 10000.
+            const dolares = (puntosActuales / 10000).toFixed(2);
+            
+            mostrarModal('Tu Recompensa', `
+                <img src="https://logo.clearbit.com/${marca.domain}" alt="${marca.name}" style="height:60px; margin-bottom:20px;" onerror="this.style.display='none'">
+                <h2>Recompensa en ${marca.name}</h2>
+                <p>Tus <b>${puntosActuales} puntos</b> (valorados en $${dolares}) te premian en <b>${marca.name}</b> con <b>${marca.prize}</b>.</p>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-top:20px;">Sigue completando retos para mejorar tus recompensas.</p>
+                <button onclick="cerrarModal()" style="margin-top:15px;">Entendido</button>
+            `);
+        }
+
+        // --- UTILIDADES ---
+
+        function mostrarModal(titulo, contenido) {
+            document.getElementById('modal-body').innerHTML = contenido;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
